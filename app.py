@@ -85,49 +85,40 @@ NOTICE = {
 APP_DEFINITIONS = {
     "analyzer": {
         "name": "보장 분석 도우미", "icon": "📑", "code": "BA", "category": "고객 상담",
-        "badge": {"text": "BEST", "tone": "best"},
         "description": "보험사 보장분석 자료를 고객용 양식으로 변환합니다.", "action": "보장 분석 시작", "run": analyzer.run,
     },
     "remodeling": {
         "name": "보험 리모델링", "icon": "🔁", "code": "RM", "category": "고객 상담",
-        "badge": {"text": "NEW", "tone": "new"},
         "description": "변경안을 비교하고 고객용 엑셀 자료를 만듭니다.", "action": "리모델링 시작", "run": remodeling.run,
     },
     "deposit_vs_shortpay": {
         "name": "적금 vs 단기납", "icon": "💰", "code": "DS", "category": "고객 상담",
-        "badge": {"text": "UPDATE", "tone": "update"},
         "description": "10년 기준 적금과 단기납의 예상 결과를 비교합니다.", "action": "비교 계산 시작", "run": deposit_vs_shortpay.run,
     },
     "renewal_vs_nonrenewal": {
         "name": "갱신 vs 비갱신", "icon": "📊", "code": "RN", "category": "고객 상담",
-        "badge": {"text": "UPDATE", "tone": "update"},
         "description": "보험료 변동을 반영해 장기 총납입액을 비교합니다.", "action": "보험료 비교 시작", "run": renewal_vs_nonrenewal.run,
     },
     "inheritance_tax": {
         "name": "상속세 계산기", "icon": "🧾", "code": "IT", "category": "고객 상담",
-        "badge": {"text": "NEW", "tone": "new"},
         "description": "예상 상속세와 부족한 현금성 납부재원을 계산합니다.", "action": "상속세 계산 시작", "run": inheritance_tax.run,
     },
     "insurer_portal": {
         "name": "원수사 전산 포털", "icon": "↗", "code": "IP", "category": "고객 상담",
-        "badge": {"text": "NEW", "tone": "new"},
         "description": "생명·손해보험사 원수사 전산을 한 화면에서 연결합니다.", "action": "전산 포털 열기", "run": insurer_portal.run,
     },
     "insurance_claim_guide": {
         "name": "보험금 청구 가이드", "icon": "📋", "code": "CG", "category": "고객 상담",
-        "badge": {"text": "NEW", "tone": "new"},
         "description": "청구 항목별 필요서류를 안내하고 보장분석 PDF에서 관련 담보를 찾습니다.",
         "action": "청구 가이드 시작", "run": insurance_claim_guide.run,
     },
     "silson_generation_comparison": {
         "name": "실손보험 세대 비교", "icon": "🩺", "code": "SC", "category": "고객 상담",
-        "badge": {"text": "NEW", "tone": "new"},
         "description": "현재 가입 실손과 5세대 실손의 보험료와 입원 보장을 비교합니다.",
         "action": "실손 세대 비교 시작", "run": silson_generation_comparison.run,
     },
     "pdf_image_tools": {
         "name": "PDF·이미지 도구", "icon": "📄", "code": "PDF", "category": "고객 상담",
-        "badge": {"text": "NEW", "tone": "new"},
         "description": "PDF와 이미지를 편집·압축하고 순서와 용량을 확인한 뒤 저장합니다.",
         "action": "PDF·이미지 도구 열기", "run": pdf_image_tools.run,
     },
@@ -145,7 +136,6 @@ APP_DEFINITIONS = {
     },
     "commission_calculator": {
         "name": "수수료 계산기", "icon": "💼", "code": "CC", "category": "실적 관리",
-        "badge": {"text": "NEW", "tone": "new"},
         "description": "생보·손보 예시표에서 상품별 수수료율을 찾아 예상 수당을 계산합니다.",
         "action": "수수료 계산 시작", "run": commission_calculator.run,
     },
@@ -399,17 +389,10 @@ def render_app_card(app_id: str, is_allowed: bool) -> None:
     app = APP_DEFINITIONS[app_id]
     card_key = f"available_card_{app_id}" if is_allowed else f"locked_card_{app_id}"
     with st.container(border=True, key=card_key):
-        badge = app.get("badge")
-        badge_html = ""
-        if badge:
-            badge_html = (
-                f'<span class="hw-corner-badge hw-badge-{badge.get("tone", "default")}">'
-                f'{badge["text"]}</span>'
-            )
         lock_html = '<span class="hw-card-lock">권한 제한</span>' if not is_allowed else ""
         st.markdown(
             f"""
-            {badge_html}{lock_html}
+            {lock_html}
             <div class="hw-tool-heading">
               <span class="hw-tool-icon hw-icon-{app_id}">{HOME_ICONS[app_id]}</span>
               <div class="hw-tool-title">{app['name']}</div>
@@ -484,7 +467,8 @@ def render_home(allowed_ids: list[str]) -> None:
         [class*="st-key-available_card_"] button:focus-visible { outline:3px solid rgba(23,105,220,.2) !important; outline-offset:2px; }
         [class*="st-key-locked_card_"] button:disabled { background:#E9EEF2 !important; border-color:#D5DEE5 !important;
             color:#7B8C99 !important; opacity:1 !important; }
-        .hw-tool-heading { display:flex; align-items:center; gap:.72rem; min-height:3rem; padding-right:3.65rem; margin-bottom:.48rem; }
+        .hw-tool-heading { display:flex; align-items:center; gap:.72rem; min-height:3rem; margin-bottom:.48rem; }
+        [class*="st-key-locked_card_"] .hw-tool-heading { padding-right:3.65rem; }
         .hw-tool-icon { flex:0 0 2.65rem; width:2.65rem; height:2.65rem; display:flex; align-items:center;
             justify-content:center; border:1px solid #CDDEFA; border-radius:.72rem; background:#F3F7FF; color:#2F6FDB; }
         .hw-tool-icon svg { width:1.55rem; height:1.55rem; fill:none; stroke:currentColor; stroke-width:1.75;
@@ -494,16 +478,8 @@ def render_home(allowed_ids: list[str]) -> None:
         .hw-icon-inheritance_tax { color:#7856D8; background:#F6F2FF; border-color:#DDD3FA; }
         .hw-tool-title { color:#10283D; font-size:1.02rem; line-height:1.3; font-weight:800; letter-spacing:-.035em; }
         .hw-tool-desc { color:#647789; font-size:.76rem; line-height:1.55; min-height:2.4rem; margin:0 0 .45rem 3.37rem; padding-right:.25rem; }
-        .hw-corner-badge { position:absolute; z-index:3; top:.88rem; right:.88rem; display:inline-flex;
-            align-items:center; justify-content:center; height:1.48rem; min-width:2.9rem; padding:0 .58rem;
-            border-radius:999px; font-size:.62rem; line-height:1; font-weight:850; letter-spacing:.055em; }
-        .hw-badge-best { background:#F6C453; color:#4A3100; border:1px solid #E7AE2B; box-shadow:0 4px 10px rgba(231,174,43,.2); }
-        .hw-badge-new { background:#0EA5A8; color:#FFFFFF; border:1px solid #079195; box-shadow:0 4px 10px rgba(14,165,168,.22); }
-        .hw-badge-update { background:linear-gradient(135deg,#2F73E0,#205CC3); color:#FFFFFF; border:1px solid #1B55B6; box-shadow:0 4px 11px rgba(37,99,217,.22); }
-        .hw-badge-default { background:#1769DC; color:#FFFFFF; border:1px solid #0E5BC4; }
         .hw-card-lock { position:absolute; z-index:4; top:.88rem; right:.88rem; padding:.25rem .55rem;
             border-radius:999px; background:#E5EAEE; color:#697A87; font-size:.6rem; font-weight:750; }
-        [class*="st-key-locked_card_"] .hw-corner-badge { display:none; }
         .hw-home-footer { display:flex; align-items:center; justify-content:center; gap:.75rem;
             margin:2.15rem 0 .45rem; padding:1.05rem 1.25rem;
             border:1px solid #D9E5F1; border-radius:.95rem;
@@ -521,7 +497,7 @@ def render_home(allowed_ids: list[str]) -> None:
             font-size:.72rem !important; line-height:1.35 !important; letter-spacing:.01em; }
         .hw-footer-credit b { color:#2B4861; font-weight:800; }
         @media(max-width:900px){
-            .hw-tool-desc{margin-left:0}.hw-tool-heading{padding-right:3.3rem}
+            .hw-tool-desc{margin-left:0}[class*="st-key-locked_card_"] .hw-tool-heading{padding-right:3.3rem}
         }
         @media(max-width:650px){
             [class*="st-key-home_intro"]{padding:.9rem !important}.hw-home-greeting{margin-bottom:.35rem}
