@@ -14,7 +14,7 @@ try:
 except ImportError:  # 모듈 단독 미리보기용
     from ui_components import page_footer, page_header
 
-APP_VERSION = "1.0.1"
+APP_VERSION = "1.0.2"
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -63,7 +63,7 @@ LIFE_INSURERS = [
 
 NON_LIFE_INSURERS = [
     {"name": "KB손해보험", "slug": "kb_insurance", "url": "https://nsales.kbinsure.co.kr/"},
-    {"name": "흥국화재", "slug": "heungkuk_fire", "url": "https://sales.heungkukfire.co.kr/"},
+    {"name": "흥국화재", "slug": "heungkuk_fire", "url": "https://salesup.heungkukfire.co.kr/"},
     {"name": "한화손해보험", "slug": "hanwha_general", "url": "https://portal.hwgeneralins.com/"},
     {"name": "DB손해보험", "slug": "db_insurance", "url": "https://www.mdbins.com/"},
     {"name": "롯데손해보험", "slug": "lotte_insurance", "url": "https://lottero.lotteins.co.kr/"},
@@ -72,7 +72,7 @@ NON_LIFE_INSURERS = [
     {"name": "현대해상", "slug": "hyundai_marine", "url": "https://sp.hi.co.kr/"},
     {"name": "하나손해보험", "slug": "hana_insurance", "url": "https://sfa.saleshana.com/"},
     {"name": "AIG손해보험", "slug": "aig_insurance", "url": "https://ga.aig.co.kr/"},
-    {"name": "MG손해보험", "slug": "mg_insurance", "url": "https://mganet.mggeneralins.com/", "badge": "확인 필요", "notice": True},
+    {"name": "MG손해보험", "slug": "mg_insurance", "url": "https://ybanet.yebyeol.co.kr/", "badge": "예별손보 GA", "home_name": "MG손해보험 · 예별손보 GA"},
 
 ]
 
@@ -88,6 +88,7 @@ SEARCH_ALIASES = {
     "IBK연금보험": ("아이비케이",),
     "ABL생명": ("에이비엘",),
     "AIG손해보험": ("에이아이지",),
+    "MG손해보험": ("MG손보", "엠지손보", "엠지손해보험", "예별손보", "예별손해보험", "예별손보 GA", "예별 GA"),
 }
 
 
@@ -181,7 +182,7 @@ def _normalized_search_text(value: object) -> str:
 
 
 def _home_search_result(insurer: dict[str, object]) -> str:
-    name = html.escape(str(insurer["name"]))
+    name = html.escape(str(insurer.get("home_name", insurer["name"])))
     slug = str(insurer["slug"])
     if insurer.get("is_main_portal"):
         logo_html = '<span class="ip-home-hlab-mark" aria-label="한화라이프랩 H 마크">H</span>'
