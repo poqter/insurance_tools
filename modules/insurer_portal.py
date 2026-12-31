@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import base64
 import html
+import json
+from functools import lru_cache
+from threading import Lock
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -93,6 +96,66 @@ SEARCH_ALIASES = {
 }
 
 
+
+# One offline-approved document is shared with both desktop clients. No web requests on rerun.
+_CATALOG_KEY = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAl4XuVryqIBfXfxhblZLEmz+xIm/YiuBF/BKn1KrjCLZaroPl/SOzmp6d55AxWLo8AFiGfT+rcFrekcF7vE9WWvediltpj+jj9npN+s4MmlvyX/Ed7PqffIVgGPbCxpvYiil9kEYoZBL7LR1PaWGfeVe3WvW5xVDc6G7ZwXBNZJdwQCT5da5GUf3BR2uiofi26TyOVtWobopoL6WFfyDA/LCemq6CKCjexrACM2d8bfrJG/75VZTxm8cdxr2eFT5m3wUbluG74ocMcDlTB7f55BeJlKU624MTjrE/8ev2T4SIQ4nVF3v7FuXdWT/pU+IpkC7NlIMDjgeJ0zGBh7cjINemXZcNHJd6nKPbKuT2RPWYr3U/g8QaMn1xkkLAkS4diW0QMy4wTDnwv/PHdnJ5yg7fNf9j/YnTUL17oRHo4p1qecWqgUgkl8HaSdkMqlt8trekIU0fnUYXTbi6mzvtRC7WUDWdHspjJM3XBQ6v8hzjjcUSnmp4jpIcKFzk5iytAgMBAAE="
+_CATALOG_FILE = Path(__file__).with_name("portals-v1.json")
+_EMBEDDED = {item["slug"]: item["url"] for item in
+             [HANWHA_LIFELAB_PORTAL, *LIFE_INSURERS, *NON_LIFE_INSURERS]}
+_RETIRED = {"https://sales.heungkukfire.co.kr/", "https://mganet.mggeneralins.com/",
+            "https://kss.kdblife.co.kr/"}
+_last_approved = (0, _EMBEDDED)
+
+
+@lru_cache(maxsize=3)
+def _verify_catalog(raw: bytes) -> tuple[int, dict[str, str]]:
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    envelope = json.loads(raw)
+    body = base64.b64decode(envelope["body"], validate=True)
+    key = serialization.load_der_public_key(base64.b64decode(_CATALOG_KEY))
+    key.verify(base64.b64decode(envelope["signature"], validate=True), body,
+               padding.PKCS1v15(), hashes.SHA256())
+    payload = json.loads(body)
+    rev, links = payload["revision"], payload["links"]
+    if (payload["format"] != "SEONWORKS-PORTALS-1" or type(rev) is not int or rev <= 0
+            or set(links) != set(_EMBEDDED) or len(set(links.values())) != 28):
+        raise ValueError("잘못된 포털 목록")
+    for slug, url in links.items():
+        uri = urlparse(url)
+        host = uri.hostname or ""
+        if (not url.startswith("https://") or uri.username is not None or uri.fragment
+                or len(url) > 420 or any(c.isspace() or ord(c)<32 or c in '"\\' for c in url)
+                or "%" in uri.netloc or "." not in host or host.endswith((".local", ".localhost"))
+                or host.rsplit(".", 1)[-1].isdigit() or uri.port == 0 or url in _RETIRED
+                or (url in _EMBEDDED.values() and _EMBEDDED[slug] != url)):
+            raise ValueError(slug)
+    return rev, links
+
+
+def _active_links() -> dict[str, str]:
+    global _last_approved
+    try:
+        with _CATALOG_FILE.open("rb") as source:
+            raw = source.read(49153)
+        if len(raw) <= 49152:
+            candidate = _verify_catalog(raw)
+            with _catalog_lock:
+                if candidate[0] > _last_approved[0]:
+                    _last_approved = candidate
+    except Exception:
+        # Keep the last verified list, or the built-in links on a fresh server.
+        pass
+    return _last_approved[1]
+
+
+_catalog_lock = Lock()
+
+
+def _current(insurer: dict[str, object], links: dict[str, str]) -> dict[str, object]:
+    return {**insurer, "url": links[str(insurer["slug"])]}
+
+
 def _safe_external_url(url: str) -> str:
     parsed = urlparse(url)
     if parsed.scheme != "https" or not parsed.netloc:
@@ -166,8 +229,8 @@ def _section(title: str, count: int, insurers: list[dict[str, object]], section_
     )
 
 
-def _main_portal_card() -> str:
-    safe_url = _safe_external_url(str(HANWHA_LIFELAB_PORTAL["url"]))
+def _main_portal_card(links=None) -> str:
+    safe_url = _safe_external_url((links or _active_links())["hanwha_lifelab"])
     return (
         '<section class="ip-main-portal">'
         '<div class="ip-main-mark">H</div><div class="ip-main-copy">'
@@ -294,7 +357,8 @@ def render_home_quick_search() -> None:
         st.markdown('<div class="ip-home-empty">일치하는 보험사가 없습니다.</div>', unsafe_allow_html=True)
         return
 
-    results = "".join(_home_search_result(insurer) for insurer in matches[:6])
+    links = _active_links()
+    results = "".join(_home_search_result(_current(insurer, links)) for insurer in matches[:6])
     st.markdown(f'<div class="ip-home-results">{results}</div>', unsafe_allow_html=True)
 
 
@@ -366,9 +430,10 @@ def run() -> None:
         unsafe_allow_html=True,
     )
 
-    st.markdown(_main_portal_card(), unsafe_allow_html=True)
-    life_section = _section("생명보험", len(LIFE_INSURERS), LIFE_INSURERS, "ip-life")
-    non_life_section = _section("손해보험", len(NON_LIFE_INSURERS), NON_LIFE_INSURERS, "ip-non-life")
+    links = _active_links()
+    st.markdown(_main_portal_card(links), unsafe_allow_html=True)
+    life_section = _section("생명보험", len(LIFE_INSURERS), [_current(site, links) for site in LIFE_INSURERS], "ip-life")
+    non_life_section = _section("손해보험", len(NON_LIFE_INSURERS), [_current(site, links) for site in NON_LIFE_INSURERS], "ip-non-life")
     st.markdown(f'<div class="ip-layout">{life_section}{non_life_section}</div>', unsafe_allow_html=True)
     st.caption("각 보험사의 접속 정책과 보안 프로그램에 따라 로그인 방식이 달라질 수 있습니다. 고객센터 번호는 공식적으로 확인된 보험사만 표시됩니다.")
     page_footer("보험사 전산 포털", APP_VERSION)
