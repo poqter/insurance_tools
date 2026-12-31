@@ -14,7 +14,7 @@ try:
 except ImportError:  # 모듈 단독 미리보기용
     from ui_components import page_footer, page_header
 
-APP_VERSION = "1.0.2"
+APP_VERSION = "1.0.3"
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -56,7 +56,7 @@ LIFE_INSURERS = [
     {"name": "MetLife", "slug": "metlife", "url": "https://metplus.metlife.co.kr/"},
     {"name": "ABL생명", "slug": "abl_life", "url": "https://ga.abllife.co.kr/"},
     {"name": "DB생명", "slug": "db_life", "url": "https://ga.idblife.com/"},
-    {"name": "KDB생명", "slug": "kdb_life", "url": "https://kss.kdblife.co.kr/"},
+    {"name": "KDB생명", "slug": "kdb_life", "url": "https://sfa.kdblife.co.kr/"},
     {"name": "NH농협생명", "slug": "nh_life", "url": "https://sfa.nhlife.co.kr:8443/"},
     {"name": "BNP파리바 카디프생명", "slug": "bnp_cardif_life", "url": "https://ga.cardif.co.kr/"},
 ]
@@ -84,6 +84,7 @@ SEARCH_ALIASES = {
     "KB라이프생명": ("KB생명", "케이비라이프", "케이비생명"),
     "KB손해보험": ("KB손보", "케이비손해", "케이비손보"),
     "DB생명": ("디비생명",),
+    "KDB생명": ("케이디비생명", "Smart K-Link", "Smart KLink", "스마트케이링크", "스마트K링크"),
     "DB손해보험": ("DB손보", "디비손해", "디비손보"),
     "IBK연금보험": ("아이비케이",),
     "ABL생명": ("에이비엘",),
